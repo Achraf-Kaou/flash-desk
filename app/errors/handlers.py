@@ -5,7 +5,7 @@ rollback de la session), ch.7.5 (journalisation), ch.15.1 (blueprint),
 ch.23.7 (contrôle d'accès).
 """
 
-from flask import current_app, render_template, request
+from flask import current_app, jsonify, render_template, request
 
 from app.errors import errors_bp
 from app.extensions import db
@@ -24,8 +24,14 @@ def forbidden_error(error):
 
 @errors_bp.app_errorhandler(404)
 def not_found_error(error):
-    """Page 404 : URL ou ressource inexistante (cf. ch.7.3)."""
+    """Page 404 : URL ou ressource inexistante (cf. ch.7.3).
+
+    Sous /api, la réponse reste en JSON pour les clients de l'API REST
+    (cf. w3_Sécuriser les API-REST).
+    """
     current_app.logger.warning("404 : page introuvable %s", request.path)
+    if request.path.startswith("/api/"):
+        return jsonify(message="Ressource introuvable."), 404
     return render_template("errors/404.html"), 404
 
 
