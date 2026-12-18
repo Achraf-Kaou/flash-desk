@@ -34,6 +34,12 @@ def create_app(config_class=Config):
     mail.init_app(app)
     bootstrap.init_app(app)
     babel.init_app(app)
+
+    # Uploads Flask-Reuploaded pour les pièces jointes (cf. TD3-2026).
+    from app.uploads import init_uploads
+
+    init_uploads(app)
+
     # Interface d'administration réservée au rôle admin (cf. TD2).
     from app.admin.views import SecureAdminIndexView
 

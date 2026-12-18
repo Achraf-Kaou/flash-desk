@@ -70,6 +70,81 @@
 </div>
 {% endif %}
 
+<div class="panel panel-default">
+    <div class="panel-heading"><h3 class="panel-title">Pièces jointes</h3></div>
+    <div class="panel-body">
+        {% if ticket.attachments %}
+            <div class="table-responsive">
+                <table class="table table-condensed">
+                    <thead>
+                        <tr>
+                            <th>Fichier</th>
+                            <th>Taille</th>
+                            <th>Déposé par</th>
+                            <th>Date</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for attachment in ticket.attachments %}
+                        <tr>
+                            <td>
+                                <span class="glyphicon glyphicon-paperclip"></span>
+                                <a href="{{ url_for('tickets.download_attachment', ticket_id=ticket.id, attachment_id=attachment.id) }}">
+                                    {{ attachment.filename }}
+                                </a>
+                            </td>
+                            <td>
+                                {% if attachment.file_size >= 1024 %}
+                                    {{ (attachment.file_size / 1024)|round(1) }} Ko
+                                {% else %}
+                                    {{ attachment.file_size }} octets
+                                {% endif %}
+                            </td>
+                            <td>{{ attachment.uploaded_by.username if attachment.uploaded_by else '—' }}</td>
+                            <td>{{ attachment.uploaded_at.strftime('%d/%m/%Y %H:%M') }}</td>
+                            <td class="text-right">
+                                {% if can_delete_attachment(current_user, attachment) %}
+                                <form method="post" class="form-inline"
+                                      action="{{ url_for('tickets.delete_attachment', ticket_id=ticket.id, attachment_id=attachment.id) }}"
+                                      onsubmit="return confirm('Supprimer cette pièce jointe ?');">
+                                    {{ attachment_delete_form.hidden_tag() }}
+                                    <button type="submit" class="btn btn-xs btn-danger">
+                                        <span class="glyphicon glyphicon-trash"></span> Supprimer
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-muted">Aucune pièce jointe.</p>
+        {% endif %}
+
+        {% if can_upload %}
+        <hr>
+        <form method="post" enctype="multipart/form-data" class="form-inline"
+              action="{{ url_for('tickets.upload_attachment', ticket_id=ticket.id) }}">
+            {{ upload_form.hidden_tag() }}
+            <div class="form-group">
+                {{ upload_form.file.label(class="sr-only") }}
+                {{ upload_form.file(class="form-control") }}
+            </div>
+            <button type="submit" class="btn btn-primary">
+                <span class="glyphicon glyphicon-upload"></span> Téléverser
+            </button>
+            <p class="help-block">
+                Formats acceptés : documents (pdf, doc, docx, xls, xlsx, odt…),
+                images (png, jpg, gif…), zip, txt, csv.
+            </p>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
 {% if ticket.activity_logs %}
 <div class="panel panel-default">
     <div class="panel-heading"><h3 class="panel-title">Historique</h3></div>

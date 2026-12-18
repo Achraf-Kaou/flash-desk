@@ -7,10 +7,12 @@ from app.forms.auth import (
     ResetPasswordForm,
 )
 from app.forms.ticket import (
+    DeleteAttachmentForm,
     DeleteTicketForm,
     TicketAssignForm,
     TicketForm,
     TicketStatusForm,
+    UploadAttachmentForm,
 )
 
 __all__ = [
@@ -22,4 +24,6 @@ __all__ = [
     "TicketStatusForm",
     "TicketAssignForm",
     "DeleteTicketForm",
+    "UploadAttachmentForm",
+    "DeleteAttachmentForm",
 ]

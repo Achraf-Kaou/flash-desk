@@ -1,6 +1,7 @@
 """Formulaires des demandes (tickets) (cf. Mega-Tutorial ch.3, ch.11)."""
 
 from flask_wtf import FlaskForm
+from flask_wtf.file import FileField, FileRequired
 from wtforms import (
     SelectField,
     StringField,
@@ -75,5 +76,20 @@ class TicketAssignForm(FlaskForm):
 
 class DeleteTicketForm(FlaskForm):
     """Confirmation de suppression d'une demande (admin uniquement)."""
+
+    submit = SubmitField("Supprimer")
+
+
+class UploadAttachmentForm(FlaskForm):
+    """Dépôt d'une pièce jointe (cf. TD3-2026 : input type file)."""
+
+    file = FileField(
+        "Fichier", validators=[FileRequired("Choisissez un fichier.")]
+    )
+    submit = SubmitField("Téléverser")
+
+
+class DeleteAttachmentForm(FlaskForm):
+    """Confirmation de suppression d'une pièce jointe."""
 
     submit = SubmitField("Supprimer")
