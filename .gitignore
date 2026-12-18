@@ -21,13 +21,17 @@ uploads/*
 logs/
 *.log
 
+# Cours (PDF et conversions texte) : jamais versionnés
+docs/cours/
+docs/cours_txt/
+
 # IDE
 .vscode/
 .idea/
 
 # Tests
-.pytest_cache/
 .coverage
 htmlcov/
 
 # Migrations cache
+migrations/__pycache__/
