@@ -1,6 +1,8 @@
+/* Feuille de style FlaskDesk (complète Bootstrap 3 via Flask-Bootstrap). */
+
 body {
     background-color: #f5f6fa;
-    font-family: Arial, sans-serif;
+    font-family: Arial, Helvetica, sans-serif;
 }
 
 .navbar-brand {
@@ -8,11 +10,32 @@ body {
     letter-spacing: 1px;
 }
 
-.card {
-    border: none;
-    border-radius: 12px;
+.page-header {
+    margin-top: 20px;
 }
 
-.card h2 {
+/* Compteurs du tableau de bord */
+.stat-number {
+    font-size: 32px;
     font-weight: bold;
+    margin: 0;
+}
+
+/* Tableaux de tickets */
+.table > tbody > tr > td {
+    vertical-align: middle;
+}
+
+/* Formulaires : largeur limitée pour rester lisible */
+.form-narrow {
+    max-width: 520px;
+}
+
+/* Pied de page */
+.footer {
+    margin-top: 40px;
+    padding: 20px 0;
+    border-top: 1px solid #e7e7e7;
+    color: #777;
+    text-align: center;
 }
