@@ -4,7 +4,6 @@ from flask import Flask
 
 from config import Config
 from app.extensions import (
-    admin as admin_extension,
     babel,
     bootstrap,
     csrf,
@@ -45,9 +44,9 @@ def create_app(config_class=Config):
     init_uploads(app)
 
     # Interface d'administration réservée au rôle admin (cf. TD2).
-    from app.admin.views import SecureAdminIndexView
+    from app.admin.views import init_admin
 
-    admin_extension.init_app(app, index_view=SecureAdminIndexView())
+    init_admin(app)
 
     # Chargeur de session Flask-Login (cf. ch.5.4).
     # db.session.get remplace Query.get(), obsolète (cf. README, écarts connus).

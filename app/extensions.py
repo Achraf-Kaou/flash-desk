@@ -4,7 +4,6 @@ Les instances sont créées ici sans application, puis rattachées dans la
 factory via init_app() (cf. Mega-Tutorial ch.15.3).
 """
 
-from flask_admin import Admin
 from flask_babel import Babel
 from flask_bootstrap import Bootstrap
 from flask_jwt_extended import JWTManager
@@ -32,9 +31,8 @@ mail = Mail()
 bootstrap = Bootstrap()
 babel = Babel()
 
-# Interface d'administration Flask-Admin (cf. TD2).
-# Version épinglée à 1.6.1 : la 2.x n'accepte plus template_mode='bootstrap3'.
-admin = Admin(name="FlaskDesk Admin", template_mode="bootstrap3")
+# Interface d'administration Flask-Admin (cf. TD2) : l'instance Admin et ses
+# vues sont créées par application dans app.admin.views.init_admin().
 
 # Configuration Flask-Login (cf. ch.5.7)
 login_manager.login_view = "auth.login"
