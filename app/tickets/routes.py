@@ -52,7 +52,11 @@ from app.permissions import (
     can_view_ticket,
     visible_tickets_query,
 )
-from app.uploads import ticket_files
+from app.uploads import (
+    remove_ticket_files,
+    remove_uploaded_file,
+    ticket_files,
+)
 
 tickets_bp = Blueprint("tickets", __name__, url_prefix="/tickets")
 
@@ -293,26 +297,6 @@ def assign(ticket_id):
     return redirect(url_for("tickets.detail", ticket_id=ticket.id))
 
 
-def _remove_file(file_path):
-    """Supprime un fichier du dossier uploads sans sortir de ce dossier."""
-    upload_folder = os.path.realpath(current_app.config["UPLOAD_FOLDER"])
-    path = os.path.realpath(os.path.join(upload_folder, file_path))
-    if not path.startswith(upload_folder + os.sep):
-        return
-    try:
-        if os.path.isfile(path):
-            os.remove(path)
-    except OSError:
-        # Un fichier absent ou verrouillé ne bloque pas la suppression
-        pass
-
-
-def _remove_attachment_files(ticket):
-    """Supprime les fichiers des pièces jointes du dossier uploads."""
-    for attachment in ticket.attachments:
-        _remove_file(attachment.file_path)
-
-
 def _get_attachment_or_404(ticket, attachment_id):
     """Charge une pièce jointe du ticket ou renvoie 404."""
     attachment = db.session.get(Attachment, attachment_id)
@@ -415,7 +399,7 @@ def delete_attachment(ticket_id, attachment_id):
         return redirect(url_for("tickets.detail", ticket_id=ticket.id))
 
     nom = attachment.filename
-    _remove_file(attachment.file_path)
+    remove_uploaded_file(attachment.file_path)
     db.session.delete(attachment)
     _log(
         "attachment_deleted",
@@ -440,7 +424,7 @@ def delete(ticket_id):
         return redirect(url_for("tickets.detail", ticket_id=ticket.id))
 
     title = ticket.title
-    _remove_attachment_files(ticket)
+    remove_ticket_files(ticket)
     db.session.delete(ticket)
     db.session.commit()
     flash(f"La demande « {title} » a été supprimée.", "success")
