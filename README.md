@@ -101,6 +101,22 @@ par des requêtes d'agrégation SQL (`func.count(...).label(...)` et
 Les demandes visibles suivent la matrice des permissions : un utilisateur
 voit ses demandes, un agent ou un admin voit toutes les demandes.
 
+## Erreurs et journaux
+
+| Code | Page | Cas |
+| --- | --- | --- |
+| 403 | `errors/403.html` | rôle ou propriété insuffisants (matrice des permissions) |
+| 404 | `errors/404.html` | URL ou ressource inexistante |
+| 413 | `errors/413.html` | fichier plus gros que `MAX_CONTENT_LENGTH` |
+| 500 | `errors/500.html` | erreur interne : la session SQLAlchemy est annulée (`db.session.rollback()`) |
+
+Hors mode debug, l'application écrit ses journaux dans `logs/flaskdesk.log`
+avec un fichier rotatif (`RotatingFileHandler`, 10 Ko, 10 sauvegardes,
+niveau `INFO`). Les accès refusés (403) et pages introuvables (404) sont
+notés en `WARNING`, les erreurs serveur (500) en `ERROR`. Variables :
+`LOG_TO_FILE`, `LOG_FILE`, `LOG_LEVEL` (voir `.env.example`). Le dossier
+`logs/` n'est jamais commité.
+
 ## Écarts connus par rapport aux PDF du cours
 
 - **Flask-Uploads** : le paquet d'origine n'est plus maintenu. Installation de
