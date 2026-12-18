@@ -83,6 +83,24 @@ Filtres : rôle et actif pour les utilisateurs ; statut, priorité et date pour
 les demandes. Le hachage du mot de passe n'est jamais affiché ni éditable.
 Un admin ne peut pas supprimer son propre compte.
 
+## Tableau de bord
+
+La page d'accueil `/` présente l'application aux visiteurs et affiche le
+tableau de bord aux utilisateurs connectés. Les statistiques sont calculées
+par des requêtes d'agrégation SQL (`func.count(...).label(...)` et
+`group_by(...)`, règle d'or SQL) dans `app/dashboard/stats.py` :
+
+| Bloc | Requête | Périmètre |
+| --- | --- | --- |
+| Compteurs | total, en attente, en cours, résolues | demandes visibles |
+| Demandes par statut | `GROUP BY tickets.status` | demandes visibles |
+| Demandes par priorité | `GROUP BY tickets.priority` | demandes visibles |
+| Utilisateurs par rôle | `GROUP BY users.role` | admin uniquement |
+| Activité récente | 5 dernières `activity_logs` | agent/admin : toutes ; user : les siennes |
+
+Les demandes visibles suivent la matrice des permissions : un utilisateur
+voit ses demandes, un agent ou un admin voit toutes les demandes.
+
 ## Écarts connus par rapport aux PDF du cours
 
 - **Flask-Uploads** : le paquet d'origine n'est plus maintenu. Installation de
