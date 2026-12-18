@@ -82,7 +82,10 @@ flask --app run.py run --debug
 - **API obsolètes du cours** : les corrections sont appliquées et commentées
   dans le code : `paginate(page=..., per_page=...)` avec arguments nommés,
   `db.session.get(...)` au lieu de `Query.get()`, identité JWT en chaîne,
-  et Flask-Babel 4 (`locale_selector` au lieu de `@babel.localeselector`).
+  Flask-Babel 4 (`locale_selector` au lieu de `@babel.localeselector`),
+  `urllib.parse.urlsplit` au lieu de `werkzeug.urls.url_parse` supprimé, et
+  PyJWT 2.x dont `jwt.encode()` renvoie déjà une chaîne (plus de
+  `.decode('utf-8')`).
 - **Flask-User** : cité dans l'énoncé du mini-projet mais absent des PDF du
   cours. Non utilisé ; remplacé par Flask-Login + contrôle de rôles maison.
 - **Flask-Talisman, pytest, Flask-Bcrypt, psycopg2** : retirés sur décision de
