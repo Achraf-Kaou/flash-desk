@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Page introuvable — FlaskDesk{% endblock %}
+
+{% block app_content %}
+<div class="page-header">
+    <h1>404 — Page introuvable</h1>
+</div>
+
+<div class="alert alert-warning" role="alert">
+    <span class="glyphicon glyphicon-search"></span>
+    La page ou la ressource demandée n'existe pas ou a été déplacée.
+</div>
+
+<p>
+    <a class="btn btn-default" href="{{ url_for('dashboard.index') }}">
+        <span class="glyphicon glyphicon-home"></span> Retour à l'accueil
+    </a>
+</p>
+{% endblock %}

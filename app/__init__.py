@@ -1,5 +1,9 @@
 """Factory de l'application FlaskDesk (cf. Mega-Tutorial ch.15.3)."""
 
+import logging
+import os
+from logging.handlers import RotatingFileHandler
+
 from flask import Flask
 
 from config import Config
@@ -15,10 +19,46 @@ from app.extensions import (
 )
 
 
+def _configure_logging(app):
+    """Journal fichier rotatif (cf. Mega-Tutorial ch.7.5, Listing 7.7).
+
+    Activé uniquement hors mode debug (app.debug) et si LOG_TO_FILE est vrai.
+    Le fichier est limité à 10 Ko avec 10 sauvegardes par défaut.
+    """
+    if app.debug or not app.config.get("LOG_TO_FILE", True):
+        return
+    log_file = app.config.get("LOG_FILE")
+    if not log_file:
+        return
+
+    directory = os.path.dirname(log_file)
+    if directory and not os.path.exists(directory):
+        os.makedirs(directory, exist_ok=True)
+
+    file_handler = RotatingFileHandler(
+        log_file,
+        maxBytes=app.config.get("LOG_MAX_BYTES", 10240),
+        backupCount=app.config.get("LOG_BACKUP_COUNT", 10),
+        encoding="utf-8",
+    )
+    file_handler.setFormatter(
+        logging.Formatter(
+            "%(asctime)s %(levelname)s: %(message)s "
+            "[in %(pathname)s:%(lineno)d]"
+        )
+    )
+    level = app.config.get("LOG_LEVEL", "INFO")
+    file_handler.setLevel(level)
+    app.logger.addHandler(file_handler)
+    app.logger.setLevel(level)
+    app.logger.info("Démarrage de FlaskDesk")
+
+
 def create_app(config_class=Config):
     """Construit et configure une instance de l'application Flask."""
     app = Flask(__name__)
     app.config.from_object(config_class)
+    _configure_logging(app)
 
     # Import des modèles pour qu'Alembic les détecte (cf. ch.4.2)
     from app import models  # noqa: F401
