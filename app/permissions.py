@@ -11,8 +11,11 @@ Matrice appliquée aux demandes (tickets) :
 | user  | ses demandes          | ses demandes                 | non                  |
 | agent | toutes les demandes   | non                          | toutes les demandes  |
 | admin | toutes les demandes   | toutes les demandes          | toutes les demandes  |
+
+La suppression d'une demande est réservée à l'admin.
 """
 
+from app.models.ticket import Ticket
 from app.models.user import ROLE_ADMIN, ROLE_AGENT
 
 
@@ -54,3 +57,23 @@ def can_change_status(user, ticket=None):
 def can_assign_ticket(user, ticket=None):
     """Affectation à un agent : admin ou agent (cf. matrice)."""
     return can_manage_ticket(user)
+
+
+def can_delete_ticket(user):
+    """Suppression d'une demande : admin uniquement."""
+    if not _is_authenticated(user):
+        return False
+    return user.role == ROLE_ADMIN
+
+
+def visible_tickets_query(query, user):
+    """Filtre une requête de demandes selon le rôle (cf. matrice).
+
+    - admin et agent : toutes les demandes ;
+    - utilisateur : uniquement les demandes dont il est l'auteur.
+    """
+    if not _is_authenticated(user):
+        return query.filter(Ticket.id == 0)
+    if user.role in (ROLE_ADMIN, ROLE_AGENT):
+        return query
+    return query.filter(Ticket.created_by_id == user.id)

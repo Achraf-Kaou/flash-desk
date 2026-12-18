@@ -18,6 +18,11 @@
                 <li><a href="{{ url_for('dashboard.index') }}">
                     <span class="glyphicon glyphicon-home"></span> Accueil
                 </a></li>
+                {% if current_user.is_authenticated %}
+                <li><a href="{{ url_for('tickets.index') }}">
+                    <span class="glyphicon glyphicon-list"></span> Demandes
+                </a></li>
+                {% endif %}
             </ul>
 
             <ul class="nav navbar-nav navbar-right">

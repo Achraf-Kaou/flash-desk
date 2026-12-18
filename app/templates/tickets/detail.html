@@ -3,13 +3,27 @@
 {% block title %}Demande #{{ ticket.id }} — FlaskDesk{% endblock %}
 
 {% block app_content %}
+{% set badge = 'default' if ticket.status == 'En attente'
+    else ('info' if ticket.status == 'En cours'
+    else ('success' if ticket.status == 'Résolue' else 'danger')) %}
 <div class="page-header">
-    <h1>Demande #{{ ticket.id }} — {{ ticket.title }}</h1>
+    <div class="row">
+        <div class="col-md-8">
+            <h1>Demande #{{ ticket.id }} — {{ ticket.title }}</h1>
+        </div>
+        <div class="col-md-4 text-right">
+            {% if can_edit %}
+                <a class="btn btn-default" href="{{ url_for('tickets.edit', ticket_id=ticket.id) }}">
+                    <span class="glyphicon glyphicon-pencil"></span> Modifier
+                </a>
+            {% endif %}
+        </div>
+    </div>
 </div>
 
 <dl class="dl-horizontal">
     <dt>Statut</dt>
-    <dd>{{ ticket.status }}</dd>
+    <dd><span class="label label-{{ badge }}">{{ ticket.status }}</span></dd>
     <dt>Priorité</dt>
     <dd>{{ ticket.priority }}</dd>
     <dt>Auteur</dt>
@@ -27,9 +41,64 @@
     </div>
 </div>
 
+{% if can_manage %}
+<div class="row">
+    <div class="col-md-6">
+        <div class="panel panel-info">
+            <div class="panel-heading"><h3 class="panel-title">Changer le statut</h3></div>
+            <div class="panel-body">
+                <form method="post" action="{{ url_for('tickets.change_status', ticket_id=ticket.id) }}" class="form-inline">
+                    {{ status_form.hidden_tag() }}
+                    {{ status_form.status(class="form-control") }}
+                    <button type="submit" class="btn btn-primary">Valider</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="panel panel-info">
+            <div class="panel-heading"><h3 class="panel-title">Affecter à un agent</h3></div>
+            <div class="panel-body">
+                <form method="post" action="{{ url_for('tickets.assign', ticket_id=ticket.id) }}" class="form-inline">
+                    {{ assign_form.hidden_tag() }}
+                    {{ assign_form.assigned_to(class="form-control") }}
+                    <button type="submit" class="btn btn-primary">Affecter</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if ticket.activity_logs %}
+<div class="panel panel-default">
+    <div class="panel-heading"><h3 class="panel-title">Historique</h3></div>
+    <ul class="list-group">
+        {% for log in ticket.activity_logs|sort(attribute='created_at', reverse=true) %}
+            <li class="list-group-item">
+                <span class="badge">{{ log.created_at.strftime('%d/%m/%Y %H:%M') }}</span>
+                {{ log.description or log.action }}
+                {% if log.user %}— {{ log.user.username }}{% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+{% if can_delete %}
+<form method="post" action="{{ url_for('tickets.delete', ticket_id=ticket.id) }}"
+      onsubmit="return confirm('Supprimer définitivement cette demande ?');">
+    {{ delete_form.hidden_tag() }}
+    <button type="submit" class="btn btn-danger">
+        <span class="glyphicon glyphicon-trash"></span> Supprimer
+    </button>
+</form>
+<hr>
+{% endif %}
+
 <p>
-    <a class="btn btn-default" href="{{ url_for('dashboard.index') }}">
-        <span class="glyphicon glyphicon-arrow-left"></span> Retour à l'accueil
+    <a class="btn btn-default" href="{{ url_for('tickets.index') }}">
+        <span class="glyphicon glyphicon-arrow-left"></span> Retour aux demandes
     </a>
 </p>
 {% endblock %}

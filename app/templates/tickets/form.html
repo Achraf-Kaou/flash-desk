@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% import "bootstrap/wtf.html" as wtf %}
+
+{% block title %}{% if ticket %}Demande #{{ ticket.id }}{% else %}Nouvelle demande{% endif %} — FlaskDesk{% endblock %}
+
+{% block app_content %}
+<div class="page-header">
+    <h1>{% if ticket %}Modifier la demande #{{ ticket.id }}{% else %}Nouvelle demande{% endif %}</h1>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        {{ wtf.quick_form(form) }}
+    </div>
+</div>
+
+<hr>
+<p>
+    {% if ticket %}
+        <a class="btn btn-default" href="{{ url_for('tickets.detail', ticket_id=ticket.id) }}">
+            <span class="glyphicon glyphicon-arrow-left"></span> Annuler
+        </a>
+    {% else %}
+        <a class="btn btn-default" href="{{ url_for('tickets.index') }}">
+            <span class="glyphicon glyphicon-arrow-left"></span> Annuler
+        </a>
+    {% endif %}
+</p>
+{% endblock %}
