@@ -87,6 +87,17 @@ class Config:
     # --- Pagination des demandes (cf. Mega-Tutorial ch.9.4, Listing 9.10) ---
     TICKETS_PER_PAGE = int(os.getenv("TICKETS_PER_PAGE", 10))
 
+    # --- Journaux (cf. Mega-Tutorial ch.7.5, Listing 7.7) ---
+    LOG_TO_FILE = _as_bool(os.getenv("LOG_TO_FILE"), True)
+    LOG_FILE = os.getenv(
+        "LOG_FILE", os.path.join(basedir, "logs", "flaskdesk.log")
+    )
+    if not os.path.isabs(LOG_FILE):
+        LOG_FILE = os.path.join(basedir, LOG_FILE)
+    LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
+    LOG_MAX_BYTES = int(os.getenv("LOG_MAX_BYTES", 10240))
+    LOG_BACKUP_COUNT = int(os.getenv("LOG_BACKUP_COUNT", 10))
+
 
 class TestConfig(Config):
     """Configuration utilisée par les tests unittest (cf. ch.15.4)."""
@@ -97,3 +108,5 @@ class TestConfig(Config):
     # Les tests n'envoient pas d'e-mails réels : ils sont capturés en mémoire
     MAIL_SUPPRESS_SEND = True
     MAIL_BACKEND = "locmem"
+    # Les tests n'écrivent pas dans le fichier de journal du projet
+    LOG_TO_FILE = False
