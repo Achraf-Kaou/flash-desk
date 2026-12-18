@@ -13,3 +13,9 @@ def forbidden_error(error):
     `app/permissions.py` (abort(403), cf. ch.23.7).
     """
     return render_template("errors/403.html"), 403
+
+
+@errors_bp.app_errorhandler(413)
+def request_entity_too_large_error(error):
+    """Page 413 : fichier plus gros que MAX_CONTENT_LENGTH (cf. ch.7.3)."""
+    return render_template("errors/413.html"), 413

@@ -13,6 +13,9 @@ Matrice appliquée aux demandes (tickets) :
 | admin | toutes les demandes   | toutes les demandes          | toutes les demandes  |
 
 La suppression d'une demande est réservée à l'admin.
+
+Pièces jointes : l'ajout suit la consultation (auteur, agent, admin) ;
+la suppression est réservée à l'admin ou à l'auteur du dépôt.
 """
 
 from app.models.ticket import Ticket
@@ -77,3 +80,17 @@ def visible_tickets_query(query, user):
     if user.role in (ROLE_ADMIN, ROLE_AGENT):
         return query
     return query.filter(Ticket.created_by_id == user.id)
+
+
+def can_upload_attachment(user, ticket):
+    """Ajout d'une pièce jointe : mêmes droits que la consultation."""
+    return can_view_ticket(user, ticket)
+
+
+def can_delete_attachment(user, attachment):
+    """Suppression d'une pièce jointe : admin ou auteur du dépôt."""
+    if not _is_authenticated(user) or attachment is None:
+        return False
+    if user.role == ROLE_ADMIN:
+        return True
+    return attachment.uploaded_by_id == user.id

@@ -15,17 +15,21 @@ from flask import (
     redirect,
     render_template,
     request,
+    send_from_directory,
     url_for,
 )
 from flask_login import current_user, login_required
+from flask_uploads import UploadNotAllowed
 
 from app.auth.decorators import roles_required
 from app.extensions import db
 from app.forms import (
+    DeleteAttachmentForm,
     DeleteTicketForm,
     TicketAssignForm,
     TicketForm,
     TicketStatusForm,
+    UploadAttachmentForm,
 )
 from app.models import (
     PRIORITIES,
@@ -34,17 +38,21 @@ from app.models import (
     STATUSES,
     STATUS_PENDING,
     ActivityLog,
+    Attachment,
     Ticket,
     User,
 )
 from app.permissions import (
     can_assign_ticket,
     can_change_status,
+    can_delete_attachment,
     can_delete_ticket,
     can_edit_ticket,
+    can_upload_attachment,
     can_view_ticket,
     visible_tickets_query,
 )
+from app.uploads import ticket_files
 
 tickets_bp = Blueprint("tickets", __name__, url_prefix="/tickets")
 
@@ -172,6 +180,7 @@ def detail(ticket_id):
     can_edit = can_edit_ticket(current_user, ticket)
     can_manage = can_change_status(current_user, ticket)
     can_delete = can_delete_ticket(current_user)
+    can_upload = can_upload_attachment(current_user, ticket)
 
     status_form = TicketStatusForm(status=ticket.status)
     assign_form = TicketAssignForm(
@@ -185,9 +194,13 @@ def detail(ticket_id):
         can_edit=can_edit,
         can_manage=can_manage,
         can_delete=can_delete,
+        can_upload=can_upload,
         status_form=status_form,
         assign_form=assign_form,
         delete_form=delete_form,
+        upload_form=UploadAttachmentForm(),
+        attachment_delete_form=DeleteAttachmentForm(),
+        can_delete_attachment=can_delete_attachment,
     )
 
 
@@ -280,17 +293,138 @@ def assign(ticket_id):
     return redirect(url_for("tickets.detail", ticket_id=ticket.id))
 
 
+def _remove_file(file_path):
+    """Supprime un fichier du dossier uploads sans sortir de ce dossier."""
+    upload_folder = os.path.realpath(current_app.config["UPLOAD_FOLDER"])
+    path = os.path.realpath(os.path.join(upload_folder, file_path))
+    if not path.startswith(upload_folder + os.sep):
+        return
+    try:
+        if os.path.isfile(path):
+            os.remove(path)
+    except OSError:
+        # Un fichier absent ou verrouillé ne bloque pas la suppression
+        pass
+
+
 def _remove_attachment_files(ticket):
     """Supprime les fichiers des pièces jointes du dossier uploads."""
-    upload_folder = current_app.config["UPLOAD_FOLDER"]
     for attachment in ticket.attachments:
-        path = os.path.join(upload_folder, attachment.file_path)
-        try:
-            if os.path.isfile(path):
-                os.remove(path)
-        except OSError:
-            # Un fichier absent ou verrouillé ne bloque pas la suppression
-            pass
+        _remove_file(attachment.file_path)
+
+
+def _get_attachment_or_404(ticket, attachment_id):
+    """Charge une pièce jointe du ticket ou renvoie 404."""
+    attachment = db.session.get(Attachment, attachment_id)
+    if attachment is None or attachment.ticket_id != ticket.id:
+        abort(404)
+    return attachment
+
+
+@tickets_bp.route("/<int:ticket_id>/attachments", methods=["POST"])
+@login_required
+def upload_attachment(ticket_id):
+    """Dépôt d'une pièce jointe avec Flask-Reuploaded (cf. TD3 §1).
+
+    Le type de fichier est contrôlé par l'UploadSet (UploadNotAllowed) et
+    la taille globale par MAX_CONTENT_LENGTH (page 413).
+    """
+    ticket = _get_ticket_or_404(ticket_id)
+    if not can_upload_attachment(current_user, ticket):
+        abort(403)
+
+    form = UploadAttachmentForm()
+    if not form.validate_on_submit():
+        flash("Choisissez un fichier à joindre.", "danger")
+        return redirect(url_for("tickets.detail", ticket_id=ticket.id))
+
+    fichier = form.file.data
+    # Nom d'origine conservé pour l'affichage, sans chemin ni dossier
+    nom_origine = os.path.basename(
+        (fichier.filename or "").replace("\\", "/")
+    )[:255]
+
+    try:
+        stored = ticket_files.save(fichier)
+    except UploadNotAllowed:
+        flash(
+            "Type de fichier non autorisé. Extensions acceptées : "
+            "documents, images, zip, txt, csv.",
+            "danger",
+        )
+        return redirect(url_for("tickets.detail", ticket_id=ticket.id))
+
+    taille = os.path.getsize(ticket_files.path(stored))
+    attachment = Attachment(
+        filename=nom_origine,
+        stored_filename=stored,
+        file_path=stored,
+        file_size=taille,
+        ticket_id=ticket.id,
+        uploaded_by_id=current_user.id,
+    )
+    db.session.add(attachment)
+    _log(
+        "attachment_added",
+        f"Pièce jointe ajoutée : {nom_origine}",
+        ticket,
+    )
+    db.session.commit()
+    flash("La pièce jointe a été ajoutée.", "success")
+    return redirect(url_for("tickets.detail", ticket_id=ticket.id))
+
+
+@tickets_bp.route(
+    "/<int:ticket_id>/attachments/<int:attachment_id>/download"
+)
+@login_required
+def download_attachment(ticket_id, attachment_id):
+    """Téléchargement protégé d'une pièce jointe (auteur, agent, admin)."""
+    ticket = _get_ticket_or_404(ticket_id)
+    if not can_view_ticket(current_user, ticket):
+        abort(403)
+    attachment = _get_attachment_or_404(ticket, attachment_id)
+
+    upload_folder = current_app.config["UPLOAD_FOLDER"]
+    chemin = os.path.join(upload_folder, attachment.file_path)
+    if not os.path.isfile(chemin):
+        abort(404)
+    return send_from_directory(
+        upload_folder,
+        attachment.file_path,
+        as_attachment=True,
+        download_name=attachment.filename,
+    )
+
+
+@tickets_bp.route(
+    "/<int:ticket_id>/attachments/<int:attachment_id>/delete",
+    methods=["POST"],
+)
+@login_required
+def delete_attachment(ticket_id, attachment_id):
+    """Suppression d'une pièce jointe : admin ou auteur du dépôt."""
+    ticket = _get_ticket_or_404(ticket_id)
+    attachment = _get_attachment_or_404(ticket, attachment_id)
+    if not can_delete_attachment(current_user, attachment):
+        abort(403)
+
+    form = DeleteAttachmentForm()
+    if not form.validate_on_submit():
+        flash("Suppression refusée.", "danger")
+        return redirect(url_for("tickets.detail", ticket_id=ticket.id))
+
+    nom = attachment.filename
+    _remove_file(attachment.file_path)
+    db.session.delete(attachment)
+    _log(
+        "attachment_deleted",
+        f"Pièce jointe supprimée : {nom}",
+        ticket,
+    )
+    db.session.commit()
+    flash("La pièce jointe a été supprimée.", "success")
+    return redirect(url_for("tickets.detail", ticket_id=ticket.id))
 
 
 @tickets_bp.route("/<int:ticket_id>/delete", methods=["POST"])
