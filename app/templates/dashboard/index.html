@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 
-{% block title %}Accueil — FlaskDesk{% endblock %}
+{% block title %}Tableau de bord — FlaskDesk{% endblock %}
 
 {% block app_content %}
+{% if not stats %}
 <div class="page-header">
     <h1>Bienvenue sur FlaskDesk</h1>
     <p class="lead">Plateforme de gestion des demandes et des documents.</p>
@@ -11,27 +12,227 @@
 <div class="row">
     <div class="col-md-4">
         <div class="panel panel-primary">
-            <div class="panel-heading"><h3 class="panel-title">Utilisateurs</h3></div>
+            <div class="panel-heading"><h3 class="panel-title">Suivre ses demandes</h3></div>
             <div class="panel-body">
-                <p class="stat-number">—</p>
+                Créez une demande, joignez des pièces jointes et suivez son
+                avancement.
             </div>
         </div>
     </div>
     <div class="col-md-4">
         <div class="panel panel-info">
-            <div class="panel-heading"><h3 class="panel-title">Demandes</h3></div>
+            <div class="panel-heading"><h3 class="panel-title">Traiter les demandes</h3></div>
             <div class="panel-body">
-                <p class="stat-number">—</p>
+                Les agents et les administrateurs consultent toutes les
+                demandes, changent leur statut et les affectent.
             </div>
         </div>
     </div>
     <div class="col-md-4">
         <div class="panel panel-success">
-            <div class="panel-heading"><h3 class="panel-title">Demandes résolues</h3></div>
+            <div class="panel-heading"><h3 class="panel-title">Accéder au tableau de bord</h3></div>
             <div class="panel-body">
-                <p class="stat-number">—</p>
+                Connectez-vous pour voir les statistiques de vos demandes.
+                <div class="btn-group" style="margin-top: 10px;">
+                    <a class="btn btn-primary" href="{{ url_for('auth.login') }}">
+                        <span class="glyphicon glyphicon-log-in"></span> Connexion
+                    </a>
+                    <a class="btn btn-default" href="{{ url_for('auth.register') }}">
+                        <span class="glyphicon glyphicon-plus"></span> Inscription
+                    </a>
+                </div>
             </div>
         </div>
     </div>
 </div>
+{% else %}
+<div class="page-header">
+    <div class="row">
+        <div class="col-md-8">
+            <h1>Tableau de bord</h1>
+            <p class="text-muted">Vue d'ensemble des demandes accessibles.</p>
+        </div>
+        <div class="col-md-4 text-right">
+            <a class="btn btn-primary" href="{{ url_for('tickets.create') }}">
+                <span class="glyphicon glyphicon-plus"></span> Nouvelle demande
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-3 col-sm-6">
+        <div class="panel panel-primary">
+            <div class="panel-heading"><h3 class="panel-title">Demandes</h3></div>
+            <div class="panel-body">
+                <p class="stat-number">{{ stats.total_tickets }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="panel panel-default">
+            <div class="panel-heading"><h3 class="panel-title">En attente</h3></div>
+            <div class="panel-body">
+                <p class="stat-number">{{ stats.by_status['En attente'] }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="panel panel-info">
+            <div class="panel-heading"><h3 class="panel-title">En cours</h3></div>
+            <div class="panel-body">
+                <p class="stat-number">{{ stats.by_status['En cours'] }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="panel panel-success">
+            <div class="panel-heading"><h3 class="panel-title">Demandes résolues</h3></div>
+            <div class="panel-body">
+                <p class="stat-number">{{ stats.by_status['Résolue'] }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if stats.total_tickets %}
+<div class="row">
+    <div class="col-md-6">
+        <div class="panel panel-default">
+            <div class="panel-heading"><h3 class="panel-title">Demandes par statut</h3></div>
+            <div class="panel-body">
+                <div class="table-responsive">
+                    <table class="table table-condensed">
+                        <thead>
+                            <tr>
+                                <th>Statut</th>
+                                <th class="text-right">Demandes</th>
+                                <th style="width: 45%;">Répartition</th>
+                                <th class="text-right">Part</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in stats.status_rows %}
+                            {% set bar = 'progress-bar' if row.status == 'En attente'
+                                else ('progress-bar progress-bar-info' if row.status == 'En cours'
+                                else ('progress-bar progress-bar-success' if row.status == 'Résolue'
+                                else 'progress-bar progress-bar-danger')) %}
+                            <tr>
+                                <td>{{ row.status }}</td>
+                                <td class="text-right">{{ row.total }}</td>
+                                <td>
+                                    <div class="progress" style="margin-bottom: 0;">
+                                        <div class="{{ bar }}" style="width: {{ row.share }}%;"></div>
+                                    </div>
+                                </td>
+                                <td class="text-right">{{ row.share }} %</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="panel panel-default">
+            <div class="panel-heading"><h3 class="panel-title">Demandes par priorité</h3></div>
+            <div class="panel-body">
+                <div class="table-responsive">
+                    <table class="table table-condensed">
+                        <thead>
+                            <tr>
+                                <th>Priorité</th>
+                                <th class="text-right">Demandes</th>
+                                <th style="width: 45%;">Répartition</th>
+                                <th class="text-right">Part</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in stats.priority_rows %}
+                            {% set pbar = 'progress-bar' if row.priority == 'Basse'
+                                else ('progress-bar progress-bar-warning' if row.priority == 'Moyenne'
+                                else 'progress-bar progress-bar-danger') %}
+                            <tr>
+                                <td>{{ row.priority }}</td>
+                                <td class="text-right">{{ row.total }}</td>
+                                <td>
+                                    <div class="progress" style="margin-bottom: 0;">
+                                        <div class="{{ pbar }}" style="width: {{ row.share }}%;"></div>
+                                    </div>
+                                </td>
+                                <td class="text-right">{{ row.share }} %</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-info" role="alert">
+    Aucune demande enregistrée pour le moment.
+</div>
+{% endif %}
+
+{% if stats.role_rows is not none %}
+<div class="panel panel-default">
+    <div class="panel-heading">
+        <h3 class="panel-title">Utilisateurs par rôle ({{ stats.total_users }})</h3>
+    </div>
+    <div class="panel-body">
+        <div class="table-responsive">
+            <table class="table table-condensed">
+                <thead>
+                    <tr>
+                        <th>Rôle</th>
+                        <th class="text-right">Comptes</th>
+                        <th style="width: 50%;">Répartition</th>
+                        <th class="text-right">Part</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in stats.role_rows %}
+                    {% set rbar = 'progress-bar progress-bar-danger' if row.role == 'admin'
+                        else ('progress-bar progress-bar-info' if row.role == 'agent'
+                        else 'progress-bar') %}
+                    <tr>
+                        <td>{{ row.role }}</td>
+                        <td class="text-right">{{ row.total }}</td>
+                        <td>
+                            <div class="progress" style="margin-bottom: 0;">
+                                <div class="{{ rbar }}" style="width: {{ row.share }}%;"></div>
+                            </div>
+                        </td>
+                        <td class="text-right">{{ row.share }} %</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="panel panel-default">
+    <div class="panel-heading"><h3 class="panel-title">Activité récente</h3></div>
+    {% if stats.recent_activity %}
+    <ul class="list-group">
+        {% for log in stats.recent_activity %}
+        <li class="list-group-item">
+            <span class="badge">{{ log.created_at.strftime('%d/%m/%Y %H:%M') }}</span>
+            {{ log.description or log.action }}
+            {% if log.user %}— {{ log.user.username }}{% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <div class="panel-body">
+        <p class="text-muted">Aucune activité récente.</p>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
 {% endblock %}
