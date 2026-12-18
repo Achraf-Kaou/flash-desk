@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - FlaskDesk{% endblock %}
+
+{% block content %}
+
+<div class="container mt-5">
+
+    <h1>Bienvenue sur FlaskDesk</h1>
+
+    <p class="text-muted">
+        Plateforme de gestion des demandes et des documents.
+    </p>
+
+    <div class="row mt-4">
+
+        <div class="col-md-4">
+            <div class="card p-3 shadow-sm">
+                <h5>Utilisateurs</h5>
+                <h2>0</h2>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card p-3 shadow-sm">
+                <h5>Demandes</h5>
+                <h2>0</h2>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card p-3 shadow-sm">
+                <h5>Demandes résolues</h5>
+                <h2>0</h2>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
