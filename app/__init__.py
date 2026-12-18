@@ -4,7 +4,7 @@ from flask import Flask
 
 from config import Config
 from app.extensions import (
-    admin,
+    admin as admin_extension,
     babel,
     bootstrap,
     csrf,
@@ -34,7 +34,10 @@ def create_app(config_class=Config):
     mail.init_app(app)
     bootstrap.init_app(app)
     babel.init_app(app)
-    admin.init_app(app)
+    # Interface d'administration réservée au rôle admin (cf. TD2).
+    from app.admin.views import SecureAdminIndexView
+
+    admin_extension.init_app(app, index_view=SecureAdminIndexView())
 
     # Chargeur de session Flask-Login (cf. ch.5.4).
     # db.session.get remplace Query.get(), obsolète (cf. README, écarts connus).
@@ -45,10 +48,14 @@ def create_app(config_class=Config):
     # Enregistrement des blueprints (cf. ch.15.2)
     from app.auth.routes import auth_bp
     from app.dashboard.routes import dashboard_bp
+    from app.tickets.routes import tickets_bp
     from app.api.routes import api_bp
+    from app.errors import errors_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
+    app.register_blueprint(tickets_bp)
     app.register_blueprint(api_bp, url_prefix="/api")
+    app.register_blueprint(errors_bp)
 
     return app

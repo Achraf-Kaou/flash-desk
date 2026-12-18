@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Demande #{{ ticket.id }} — FlaskDesk{% endblock %}
+
+{% block app_content %}
+<div class="page-header">
+    <h1>Demande #{{ ticket.id }} — {{ ticket.title }}</h1>
+</div>
+
+<dl class="dl-horizontal">
+    <dt>Statut</dt>
+    <dd>{{ ticket.status }}</dd>
+    <dt>Priorité</dt>
+    <dd>{{ ticket.priority }}</dd>
+    <dt>Auteur</dt>
+    <dd>{{ ticket.creator.username }}</dd>
+    <dt>Agent</dt>
+    <dd>{{ ticket.agent.username if ticket.agent else 'Non affectée' }}</dd>
+    <dt>Créée le</dt>
+    <dd>{{ ticket.created_at.strftime('%d/%m/%Y %H:%M') }}</dd>
+</dl>
+
+<div class="panel panel-default">
+    <div class="panel-heading"><h3 class="panel-title">Description</h3></div>
+    <div class="panel-body">
+        {{ ticket.description }}
+    </div>
+</div>
+
+<p>
+    <a class="btn btn-default" href="{{ url_for('dashboard.index') }}">
+        <span class="glyphicon glyphicon-arrow-left"></span> Retour à l'accueil
+    </a>
+</p>
+{% endblock %}
