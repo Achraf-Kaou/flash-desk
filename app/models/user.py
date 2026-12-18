@@ -1,7 +1,10 @@
 """Modèle User de FlaskDesk (cf. Mega-Tutorial ch.4.4, ch.5.3 ; TD2)."""
 
 from datetime import datetime, timezone
+from time import time
 
+import jwt
+from flask import current_app
 from flask_login import UserMixin
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -86,6 +89,36 @@ class User(UserMixin, db.Model):
     def has_role(self, role_name):
         """Indique si l'utilisateur possède le rôle demandé."""
         return self.role == role_name
+
+    def get_reset_password_token(self, expires_in=600):
+        """Génère un jeton JWT signé pour la réinitialisation (cf. w4 §3.2).
+
+        Le payload contient l'identifiant utilisateur et la date d'expiration
+        (10 minutes par défaut). PyJWT 2.x renvoie directement une chaîne :
+        le .decode('utf-8') du cours (PyJWT 1.x) est supprimé (cf. README).
+        """
+        return jwt.encode(
+            {"reset_password": self.id, "exp": time() + expires_in},
+            current_app.config["SECRET_KEY"],
+            algorithm="HS256",
+        )
+
+    @staticmethod
+    def verify_reset_password_token(token):
+        """Vérifie le jeton et retourne l'utilisateur, ou None si invalide.
+
+        Corrige Query.get() (obsolète) par db.session.get() (cf. README,
+        écarts connus).
+        """
+        try:
+            user_id = jwt.decode(
+                token,
+                current_app.config["SECRET_KEY"],
+                algorithms=["HS256"],
+            )["reset_password"]
+        except (jwt.PyJWTError, KeyError):
+            return None
+        return db.session.get(User, user_id)
 
     def __str__(self):
         """Représentation lisible (style TD2/TD3)."""
