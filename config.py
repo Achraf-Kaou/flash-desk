@@ -82,6 +82,9 @@ class Config:
     # --- Comptes de démonstration (seed.py) ---
     SEED_PASSWORD = os.getenv("SEED_PASSWORD", "flaskdesk123")
 
+    # --- Pagination des demandes (cf. Mega-Tutorial ch.9.4, Listing 9.10) ---
+    TICKETS_PER_PAGE = int(os.getenv("TICKETS_PER_PAGE", 10))
+
 
 class TestConfig(Config):
     """Configuration utilisée par les tests unittest (cf. ch.15.4)."""

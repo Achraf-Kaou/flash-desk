@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Demandes — FlaskDesk{% endblock %}
+
+{% block app_content %}
+<div class="page-header">
+    <div class="row">
+        <div class="col-md-8">
+            <h1>Demandes</h1>
+        </div>
+        <div class="col-md-4 text-right">
+            <a class="btn btn-primary" href="{{ url_for('tickets.create') }}">
+                <span class="glyphicon glyphicon-plus"></span> Nouvelle demande
+            </a>
+        </div>
+    </div>
+</div>
+
+<form class="form-inline" method="get" action="{{ url_for('tickets.index') }}">
+    <div class="form-group">
+        <label for="q">Titre</label>
+        <input type="text" class="form-control" id="q" name="q"
+               value="{{ filters.q }}" placeholder="Rechercher…">
+    </div>
+    <div class="form-group">
+        <label for="status">Statut</label>
+        <select class="form-control" id="status" name="status">
+            <option value="">Tous</option>
+            {% for status in statuses %}
+                <option value="{{ status }}" {% if filters.status == status %}selected{% endif %}>{{ status }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="form-group">
+        <label for="priority">Priorité</label>
+        <select class="form-control" id="priority" name="priority">
+            <option value="">Toutes</option>
+            {% for priority in priorities %}
+                <option value="{{ priority }}" {% if filters.priority == priority %}selected{% endif %}>{{ priority }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <button type="submit" class="btn btn-default">
+        <span class="glyphicon glyphicon-filter"></span> Filtrer
+    </button>
+    {% if filters.q or filters.status or filters.priority %}
+        <a class="btn btn-link" href="{{ url_for('tickets.index') }}">Réinitialiser</a>
+    {% endif %}
+</form>
+
+<p class="text-muted">
+    {{ pagination.total }} demande{% if pagination.total != 1 %}s{% endif %}
+    — page {{ pagination.page }} / {{ pagination.pages or 1 }}
+</p>
+
+{% if tickets %}
+<div class="table-responsive">
+    <table class="table table-striped table-hover">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Titre</th>
+                <th>Statut</th>
+                <th>Priorité</th>
+                <th>Auteur</th>
+                <th>Agent</th>
+                <th>Créée le</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ticket in tickets %}
+            {% set badge = 'default' if ticket.status == 'En attente'
+                else ('info' if ticket.status == 'En cours'
+                else ('success' if ticket.status == 'Résolue' else 'danger')) %}
+            <tr>
+                <td>{{ ticket.id }}</td>
+                <td>
+                    <a href="{{ url_for('tickets.detail', ticket_id=ticket.id) }}">{{ ticket.title }}</a>
+                </td>
+                <td><span class="label label-{{ badge }}">{{ ticket.status }}</span></td>
+                <td>{{ ticket.priority }}</td>
+                <td>{{ ticket.creator.username }}</td>
+                <td>{{ ticket.agent.username if ticket.agent else '—' }}</td>
+                <td>{{ ticket.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="alert alert-info" role="alert">
+    Aucune demande ne correspond à ces critères.
+</div>
+{% endif %}
+
+{% if next_url or prev_url %}
+<nav aria-label="Pagination des demandes">
+    <ul class="pager">
+        {% if prev_url %}
+            <li class="previous"><a href="{{ prev_url }}">&larr; Précédent</a></li>
+        {% endif %}
+        {% if next_url %}
+            <li class="next"><a href="{{ next_url }}">Suivant &rarr;</a></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}
