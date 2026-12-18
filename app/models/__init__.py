@@ -1,17 +1,45 @@
-from app.models.user import User, user_roles
-from app.models.role import Role
-from app.models.ticket import Ticket
+"""Modèles SQLAlchemy de FlaskDesk."""
+
+from app.models.user import (
+    ROLE_ADMIN,
+    ROLE_AGENT,
+    ROLE_USER,
+    ROLES,
+    User,
+)
+from app.models.ticket import (
+    PRIORITIES,
+    PRIORITY_HIGH,
+    PRIORITY_LOW,
+    PRIORITY_MEDIUM,
+    STATUS_IN_PROGRESS,
+    STATUS_PENDING,
+    STATUS_REJECTED,
+    STATUS_RESOLVED,
+    STATUSES,
+    Ticket,
+)
 from app.models.attachment import Attachment
 from app.models.comment import Comment
 from app.models.activity_log import ActivityLog
 
-
 __all__ = [
     "User",
-    "Role",
     "Ticket",
     "Attachment",
     "Comment",
     "ActivityLog",
-    "user_roles"
+    "ROLE_ADMIN",
+    "ROLE_AGENT",
+    "ROLE_USER",
+    "ROLES",
+    "STATUS_PENDING",
+    "STATUS_IN_PROGRESS",
+    "STATUS_RESOLVED",
+    "STATUS_REJECTED",
+    "STATUSES",
+    "PRIORITY_LOW",
+    "PRIORITY_MEDIUM",
+    "PRIORITY_HIGH",
+    "PRIORITIES",
 ]
