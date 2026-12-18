@@ -67,6 +67,22 @@ Comptes de démonstration créés par `seed.py` (données fictives, mot de passe
 flask --app run.py run --debug
 ```
 
+## Administration (Flask-Admin)
+
+L'interface est réservée au rôle admin : un visiteur non connecté est
+redirigé vers `/auth/login`, un agent ou un utilisateur reçoit HTTP 403.
+
+| URL | Vue | Colonnes de la liste | Champs du formulaire |
+| --- | --- | --- | --- |
+| `/admin/` | Accueil | — | — |
+| `/admin/user/` | Utilisateurs | id, username, email, role, is_active, created_at | username, email, role, is_active, photo, nouveau mot de passe (haché, min. 8 caractères) |
+| `/admin/ticket/` | Demandes | id, title, status, priority, creator, agent, created_at | title, description, status, priority, creator, agent |
+
+Recherche : utilisateurs par nom ou e-mail, demandes par titre ou description.
+Filtres : rôle et actif pour les utilisateurs ; statut, priorité et date pour
+les demandes. Le hachage du mot de passe n'est jamais affiché ni éditable.
+Un admin ne peut pas supprimer son propre compte.
+
 ## Écarts connus par rapport aux PDF du cours
 
 - **Flask-Uploads** : le paquet d'origine n'est plus maintenu. Installation de
@@ -77,6 +93,9 @@ flask --app run.py run --debug
 - **Flask-Admin 1.6.1** : la version 2.2.1 supprime le paramètre
   `template_mode` utilisé dans TD2 (`Admin(app, template_mode='bootstrap3')`).
   Version épinglée à 1.6.1, testée avec Flask 3.1.3 et Flask-Babel 4.0.0.
+  Le validateur `Unique` de Flask-Admin 1.6.1 fournit `field_flags` sous forme
+  de tuple, alors que WTForms 3.3 attend un dictionnaire : un correctif de
+  compatibilité est appliqué au chargement de `app/admin/views.py`.
 - **MySQL 8** : l'authentification `caching_sha2_password` exige le paquet
   `cryptography` avec PyMySQL. Il est épinglé dans `requirements.txt`.
 - **API obsolètes du cours** : les corrections sont appliquées et commentées
