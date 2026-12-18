@@ -1,25 +1,25 @@
+# Service MySQL pour FlaskDesk (cf. Mega-Tutorial ch.19.4.1 et TD1).
+# La base flaskdesk est créée automatiquement au premier démarrage.
 services:
-  postgres:
-    image: postgres:16-alpine
-    container_name: flaskdesk-postgres
+  mysql:
+    image: mysql:8.4
+    container_name: flaskdesk-mysql
     restart: unless-stopped
-
     environment:
-      POSTGRES_DB: flaskdesk
-      POSTGRES_USER: flaskdesk_user
-      POSTGRES_PASSWORD: flaskdesk_password
-
+      MYSQL_DATABASE: flaskdesk
+      MYSQL_USER: flaskdesk_user
+      MYSQL_PASSWORD: flaskdesk_password
+      MYSQL_ROOT_PASSWORD: root_password
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
     ports:
-      - "5432:5432"
-
+      - "3306:3306"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
-
+      - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U flaskdesk_user -d flaskdesk"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot_password"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 15
 
 volumes:
-  postgres_data:
+  mysql_data:
