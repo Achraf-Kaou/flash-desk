@@ -58,7 +58,9 @@ class Config:
         days=int(os.getenv("JWT_REFRESH_TOKEN_EXPIRES_DAYS", 30))
     )
     JWT_TOKEN_LOCATION = ["headers"]
+    # Liste noire des jetons révoqués (cf. w3 API-REST §3)
     JWT_BLOCKLIST_ENABLED = True
+    JWT_ERROR_MESSAGE_KEY = "message"
 
     # --- E-mail (cf. w4_Flask-mail / Mega-Tutorial ch.10) ---
     MAIL_SERVER = os.getenv("MAIL_SERVER", "localhost")

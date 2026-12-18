@@ -31,6 +31,10 @@ def create_app(config_class=Config):
     login_manager.init_app(app)
     csrf.init_app(app)
     jwt.init_app(app)
+    # Réponses JSON des erreurs JWT et liste noire (cf. w3 API-REST)
+    from app.api.jwt_handlers import register_jwt_handlers
+
+    register_jwt_handlers(jwt)
     mail.init_app(app)
     bootstrap.init_app(app)
     babel.init_app(app)
@@ -55,13 +59,16 @@ def create_app(config_class=Config):
     from app.auth.routes import auth_bp
     from app.dashboard.routes import dashboard_bp
     from app.tickets.routes import tickets_bp
-    from app.api.routes import api_bp
+    from app.api import api_bp
     from app.errors import errors_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(tickets_bp)
     app.register_blueprint(api_bp, url_prefix="/api")
+    # L'API JWT n'utilise pas les cookies de session : exemption CSRF
+    # (cf. w3_Sécurité avec Flask ; la protection reste active sur le web).
+    csrf.exempt(api_bp)
     app.register_blueprint(errors_bp)
 
     return app
