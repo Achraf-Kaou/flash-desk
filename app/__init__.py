@@ -1,46 +1,48 @@
+"""Factory de l'application FlaskDesk (cf. Mega-Tutorial ch.15.3)."""
+
 from flask import Flask
 
 from config import Config
-
 from app.extensions import (
-    db,
-    migrate,
-    login_manager,
+    admin,
+    babel,
+    bootstrap,
     csrf,
-    bcrypt,
-    admin
+    db,
+    jwt,
+    login_manager,
+    mail,
+    migrate,
 )
 
 
 def create_app(config_class=Config):
-    """
-    Factory permettant de créer et configurer l'application Flask.
-    """
-    from app import models
-    from app.models import User
-
-    @login_manager.user_loader
-    def load_user(user_id):
-        return db.session.get(User, int(user_id))
+    """Construit et configure une instance de l'application Flask."""
     app = Flask(__name__)
-
-    # Chargement de la configuration
     app.config.from_object(config_class)
 
-    # Initialisation des extensions
+    # Import des modèles pour qu'Alembic les détecte (cf. ch.4.2)
+    from app import models  # noqa: F401
+    from app.models import User
+
+    # Rattachement des extensions via init_app (cf. ch.15.3)
     db.init_app(app)
     migrate.init_app(app, db)
     login_manager.init_app(app)
     csrf.init_app(app)
-    bcrypt.init_app(app)
+    jwt.init_app(app)
+    mail.init_app(app)
+    bootstrap.init_app(app)
+    babel.init_app(app)
     admin.init_app(app)
 
-    # Configuration Flask-Login
-    login_manager.login_view = "auth.login"
-    login_manager.login_message = "Veuillez vous connecter."
-    login_manager.login_message_category = "warning"
+    # Chargeur de session Flask-Login (cf. ch.5.4).
+    # db.session.get remplace Query.get(), obsolète (cf. README, écarts connus).
+    @login_manager.user_loader
+    def load_user(user_id):
+        return db.session.get(User, int(user_id))
 
-    # Enregistrement des Blueprints
+    # Enregistrement des blueprints (cf. ch.15.2)
     from app.auth.routes import auth_bp
     from app.dashboard.routes import dashboard_bp
     from app.api.routes import api_bp
